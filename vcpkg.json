@@ -1,6 +1,6 @@
 {
   "name": "weeklygiving",
-  "version-string": "0.1.4",
+  "version-string": "2.0.1",
   "dependencies": [
     "qtsvg",
     {

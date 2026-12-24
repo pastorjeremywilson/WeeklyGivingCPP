@@ -17,11 +17,11 @@ and detailed report to give to your treasurer.
 
 Currently, Weekly Giving is available for Windows and Debian-based Linux operating
 systems.
-- <strong>Windows: </strong>Download the current Weekly Giving installer (Setup.Weekly.Giving.v.1.5.7.exe) and run it 
+- <strong>Windows: </strong>Download the current Weekly Giving installer (Setup.Weekly.Giving.v.2.0.1.exe) and run it 
 on your computer.</li>
-- <strong>Linux: </strong>Download the current Weekly Giving package file (weekly-giving.1.5.5.deb). Double-click to 
+- <strong>Linux: </strong>Download the current Weekly Giving package file (weekly-giving.2.0.1.deb). Double-click to 
 install through your desktop's package manager or, from the command line, navigate to the file's directory and run the 
-command, "sudo dpkg -i weekly-giving.1.5.5.deb".</li>
+command, "sudo dpkg -i weekly-giving.2.0.1.deb".</li>
 
 # Using Weekly Giving
 
@@ -77,30 +77,46 @@ a network drive, you can change that as well.
 # Technologies and Credits
 
 <br>
-<div>
-    <img src='https://github.com/pastorjeremywilson/public/blob/main/python-logo-only.svg?raw=true' width=40px align='right' />
-    Weekly Giving is written primarily in <a href="https://www.python.org" target="_blank">Python</a>, compiled through <a href="https://www.pyinstaller.org" target="_blank">PyInstaller</a>,
-    and packaged into an installation executable with <a href="https://jrsoftware.org/isinfo.php" target="_blank">Inno Setup Compiler</a>.
-</div>
+<table>
+		<tr>
+			<td>
+				Weekly Giving is written primarily in <a href="https://isocpp.org" target="_blank">C++</a>, built with
+				<a href="https://ninja-build.org" target="_blank">Ninja</a> and <a href="https://cmake.org" target="_blank">CMake</a>.
+			</td>
+			<td>
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/C++_Logo.svg.webp?raw=true' width=40px" style="float: right;" />
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/CMake_logo.svg.webp?raw=true' width=40px style="margin-right: 10px; float: right;"/>
+			</td>
+		</tr>
+		<tr>
+			<td>
+				Weekly Giving is packaged into a Windows installer using <a href="https://jrsoftware.org/isinfo.php" target="_blank" >
+				Inno Setup</a>
+			</td>
+			<td>
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/Inno_Setup_icon.png?raw=true' width=40px style="float: right;" />
+			</td>
+		</tr>
+		<tr>
+			<td>
+				Weekly Giving’s main database is <a href="https://www.sqlite.org" target="_blank">SQLite</a> and the remaining data files are
+				stored in the <a href="https://www.json.org/json-en.html" target="_blank">JSON</a> format.
+			</td>
+			<td>
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/sqlite370.jpg?raw=true' height=40px style="float: right;" />
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/JSON_vector_logo.svg.webp?raw=true' height=40px style="float: right; margin-right: 10px;" />
+			</td>
+		</tr>
+		<tr>
+			<td>
+				Weekly Giving uses <a href="https://www.qt.io/product/framework" target="_blank">Qt</a> (PyQt6) for the user interface.
+			</td>
+			<td>
+				<img src='https://github.com/pastorjeremywilson/public/blob/main/Qt-logo-neon.png?raw=true' height=40px style="float: right;" />
+			</td>
+		</tr>
+	</table>
 <br>
-
-<div>
-    <img src='https://github.com/pastorjeremywilson/public/blob/main/sqlite370.jpg?raw=true' height=40px align='right' />
-    Weekly Giving’s main database is <a href="https://www.sqlite.org" target="_blank">SQLite</a> and the remaining data files are
-    stored in the <a href="https://www.json.org/json-en.html" target="_blank">JSON</a> format.
-</div>
-<br>
-
-<div>
-    <img src='https://github.com/pastorjeremywilson/public/blob/main/Qt-logo-neon.png?raw=true' height=40px align='right' />
-    Weekly Giving uses <a href="https://www.qt.io/product/framework" target="_blank">Qt</a> (PyQt6) for the user interface.
-</div>
-<br>
-
-<div>
-    <img src='https://github.com/pastorjeremywilson/public/blob/main/ghostscript-plus-text.png?raw=true' height=40px align='right' />
-    Printing made possible with the help of Artifex Software's <a href="https://www.ghostscript.com" target="_blank">Ghostscript</a>.
-</div>
 <br>
 All trademarks (c) their respective owners.
 

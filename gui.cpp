@@ -35,7 +35,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     /**
      * Main GUI Class
      */
-    version = "0.1.4";
+    version = "2.0.1";
 
     // Create and show a splash while loading
     auto* splashWidget = makeSplashWidget();
@@ -1723,9 +1723,8 @@ void MainWindow::createReport(QPainter& painter) {
     int inch = painter.window().width() / 8.5;
     int xpos = inch * hMargin;
     int ypos = inch * vMargin;
-    int lineHeightTight = boldFontMetrics.lineSpacing();
-    int lineHeightStandard = lineHeightTight * 1.25;
-    int lineHeightWide = lineHeightTight * 1.5;
+    int lineHeightTight = boldFontMetrics.lineSpacing() * 1;
+    int lineHeightStandard = lineHeightTight * 1.15;
     int titleLineHeight = titleFontMetrics.lineSpacing();
     int spaceWidth = boldFontMetrics.horizontalAdvance(" ");
     int singleColumnWidth = ((8.5 - (hMargin * 2) - (columnGap * 2)) / 4) * inch;
@@ -1913,7 +1912,7 @@ void MainWindow::createReport(QPainter& painter) {
     for (int i = 0; i < values.size(); i++) {
         xpos = rightColumnRect.left();
         painter.setFont(boldFont);
-        painter.drawText(xpos, ypos, "Check " + QString::number(i) + ":");
+        painter.drawText(xpos, ypos, "Check " + QString::number(i + 1) + ":");
 
         painter.setFont(standardFont);
         bool ok;
@@ -1931,10 +1930,69 @@ void MainWindow::createReport(QPainter& painter) {
     }
 
     // ########################
-    //          TOTALS
+    //          NOTES
     // ########################
 
-    ypos = highestYpos + (lineHeightStandard);
+    xpos = leftColumnRect.left();
+    ypos = highestYpos + (lineHeightStandard * 2);
+    int notesRectY = ypos;
+
+    QString notesText = mNotesTextEdit->toPlainText();
+    QStringList notesLines = notesText.split("\n");
+    int maxNotesLineCharacters = 70;
+
+    painter.setFont(boldFont);
+    painter.drawText(xpos, ypos, "Notes:");
+    ypos += lineHeightStandard * 2;
+
+    painter.setFont(standardFont);
+
+    for (QString& line : notesLines) {
+        line = line.trimmed();
+        QStringList thisLineSplit = {};
+        if (line.length() > maxNotesLineCharacters) {
+            QString currentLine;
+            for (QString word : line.split(" ")) {
+                currentLine += word + " ";
+                if (currentLine.length() > maxNotesLineCharacters) {
+                    currentLine = currentLine.replace(word, "").trimmed();
+                    thisLineSplit.append(currentLine);
+                    currentLine = word + " ";
+                }
+            }
+            thisLineSplit.append(currentLine);
+        } else {
+            thisLineSplit = {line};
+        }
+
+        for (const QString& line : thisLineSplit) {
+            painter.drawText(xpos, ypos, line);
+            ypos += lineHeightStandard;
+        }
+    }
+
+    ypos -= lineHeightStandard;
+
+    QRect notesRect = QRect(
+        leftColumnRect.left(),
+        notesRectY,
+        middleColumnRect.right() - leftColumnRect.left() - (inch * columnGap),
+        ypos - notesRectY
+    );
+
+    QPen pen = QPen(Qt::GlobalColor::black, 1, Qt::SolidLine);
+    painter.setPen(pen);
+    painter.drawRect(
+        notesRect.left() - 20,
+        notesRect.top() - 30,
+        notesRect.width() + 40,
+        notesRect.height() + 60
+    );
+    ypos += lineHeightStandard * 4;
+
+    // ########################
+    //          TOTALS
+    // ########################
 
     QRect totalsRect = QRect(
         leftColumnRect.left(),
@@ -1943,7 +2001,8 @@ void MainWindow::createReport(QPainter& painter) {
         lineHeightStandard * 8
     );
 
-    QPen pen = QPen(Qt::GlobalColor::black, 3, Qt::SolidLine);
+
+    pen = QPen(Qt::GlobalColor::black, 3, Qt::SolidLine);
     painter.setPen(pen);
     painter.drawRect(
         totalsRect.left() - 20,

@@ -1,4 +1,5 @@
 ToDo:
+    Find out why 11/1/26 is sending the wrong value to the graph
 
 Done:
     Restrict return/tab logic on line edit to only the last one in the widget
