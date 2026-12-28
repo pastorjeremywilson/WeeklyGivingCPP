@@ -148,6 +148,7 @@ if(UNIX AND NOT APPLE)
             db.h
             printDialog.cpp
             printDialog.h
+            main.h
     )
 
     # static build optimization for openjp2

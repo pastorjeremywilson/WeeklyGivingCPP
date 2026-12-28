@@ -6,6 +6,7 @@
 #include "autoSelectWidgets.h"
 #include "db.h"
 #include "printDialog.h"
+#include "main.h"
 
 #include <iostream>
 #include <QMainWindow>
@@ -35,7 +36,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     /**
      * Main GUI Class
      */
-    version = "2.0.1";
+    version = "2.0.2";
+    if (mDebugOption) logger("Running version " + version);
 
     // Create and show a splash while loading
     auto* splashWidget = makeSplashWidget();
@@ -56,6 +58,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // Create a single public QPrinter instance to reduce print widget load time
     printer = new QPrinter(QPrinter::PrinterResolution);
     printer->setPageSize(QPageSize(QPageSize::PageSizeId::Letter));
+    if (mDebugOption) logger("Default printer is " + printer->printerName());
 
     loadSettings();
 
@@ -76,8 +79,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         );
 
         if (response != QMessageBox::StandardButton::Yes) {
+            logger("Database connection failed, user refused locating the file");
             QApplication::processEvents();
-            QApplication::exit(EXIT_FAILURE);
+            splashWidget->deleteLater();
+            startupFailed = true;
             return;
         }
 
@@ -91,21 +96,27 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         if (!result.isEmpty()) {
             auto [dbOk, tempDbPath] = createConnection(result);
             if (!dbOk) {
+                if (mDebugOption) logger("Database connection failed, user-located file also failed");
                 QMessageBox::critical(
                     this,
                     "Database Error",
                     "Unable to connect to the database. The program cannot continue.",
                     QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No | QMessageBox::StandardButton::Cancel
                 );
-                QCoreApplication::exit(EXIT_FAILURE);
+                splashWidget->deleteLater();
+                startupFailed = true;
+                return;
             } else {
+                if (mDebugOption) logger("Database connection failed, user-located file at " + result + " connected");
                 QJsonObject object = settingsJson.object();
                 object["fileLoc"] = result;
                 settingsJson.setObject(object);
                 saveSettings();
             }
         } else {
-            QCoreApplication::exit(EXIT_FAILURE);
+            splashWidget->deleteLater();
+            startupFailed = true;
+            return;
         }
     }
 
@@ -124,7 +135,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
             "Unable to open database. The program cannot continue."
         );
         std::cout << "Unable to open database. Exiting." << std::endl;
-        QCoreApplication::exit(EXIT_FAILURE);
+        splashWidget->deleteLater();
+        startupFailed = true;
+        return;
     }
 
     initComponents();
@@ -190,6 +203,7 @@ void MainWindow::loadSettings() {
 
     // Should the file not exist or cannot be opened, create default settings and save to file
     if (!file.exists() && file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        if (mDebugOption) logger("Settings file not found, building settings string");
         QString settingsString =
                 "{"
                     "\"fileLoc\": \"/home/jeremy/LBCN/public/databases/weekly_giving.db\","
@@ -235,6 +249,7 @@ void MainWindow::loadSettings() {
         }
 
         settingsJson = QJsonDocument::fromJson(settingsString.toUtf8());
+        if (mDebugOption) logger("Settings:\n" + settingsJson.toJson());
         if (settingsJson.object()["includeSpecial"].isString()) {
             QJsonObject object = settingsJson.object();
             if (object["includeSpecial"].toString() == "False") {
@@ -1559,7 +1574,7 @@ void MainWindow::saveRecord() {
     sql += "quantity_of_checks=\"" + mNumChecksLabel->text() + "\" ";
     sql += "WHERE id=" + mIdLabel->text() + ";";
 
-    QString result = saveRec(sql);
+    QString result = saveRec(sql, mIdLabel->text());
     if (!result.isEmpty()) {
         QMessageBox::information(
             this,
@@ -2123,6 +2138,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         "/weekly_giving_backup_" +
         QDateTime::currentDateTime().toString("yyyy-MM-dd.hh.mm.ss") + ".db"
     );
+    if (mDebugOption) logger("backupFileLoc: " + backupFileLoc);
     QFile dbFile(dbFileLoc);
     if (!dbFile.copy(backupFileLoc)) {
         std::cerr << "Failed to create a backup of the database!!" << std::endl;
@@ -2150,8 +2166,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     QFile origDbFile(dbFileLoc);
     if (origDbFile.exists()) {
         if (!origDbFile.remove()) {
-            std::cerr << "Failed to delete the old database file!" << std::endl;
-            std::cerr << origDbFile.errorString().toStdString() << std::endl;
+            QString message = "Failed to delete the old database file. Error: " + origDbFile.errorString();
+            qDebug() << message;
+            logger(message);
 
             // Handle the failure/abort the copy so you don't get an overwrite error
             int result = QMessageBox::warning(
@@ -2162,8 +2179,14 @@ void MainWindow::closeEvent(QCloseEvent* event) {
                 QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::Cancel
             );
             if (result != QMessageBox::StandardButton::Yes) {
+                if (mDebugOption) logger("User chose to not continue closing after failing to delete the "
+                                         "old database file.");
                 event->ignore();
                 return;
+            }
+
+            if (mDebugOption) {
+                logger("User chose to continue closing after failing to delete the old database.");
             }
         }
     }
@@ -2172,9 +2195,12 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     if (tempDbFile.copy(dbFileLoc)) {
         QFile::setPermissions(dbFileLoc, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
         tempDbFile.close();
+        if (mDebugOption) logger("New database successfully replaced the old. File permissions have "
+                                 "been set.");
     } else {
-        std::cerr << "Failed to copy temp file to original database!" << std::endl;
-        std::cerr << tempDbFile.errorString().toStdString() << std::endl;
+        QString message = "Failed to copy temp file to original database. Error: " + tempDbFile.errorString();
+        qDebug() << message;
+        logger(message);
 
         int result = QMessageBox::warning(
             this,
@@ -2184,11 +2210,17 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         );
 
         if (result != QMessageBox::StandardButton::Yes) {
+            if (mDebugOption) logger("User chose not to continue closing after failing to copy the temp "
+                                     "file back to the original database.");
             event->ignore();
             return;
         }
+
+        if (mDebugOption) logger("User chose to continue closing after failing to copy the temp file "
+                                 "back to the original database.");
     }
 
     // Complete the closeEvent
+    if (mDebugOption) logger("Completing the close event.");
     QMainWindow::closeEvent(event);
 }

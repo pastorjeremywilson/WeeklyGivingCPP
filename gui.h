@@ -23,6 +23,7 @@ public:
     explicit MainWindow(QWidget* parent = nullptr);
 
     QString version;
+    bool startupFailed = false;
     QJsonDocument settingsJson;
     QFont mStandardFont;
     QFont mBoldFont;

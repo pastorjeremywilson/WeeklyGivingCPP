@@ -13,6 +13,6 @@ QList<QPair<QString, QVariant>> getById(const QString &id);
 QList<QPair<QString, QVariant>> getByDate(const QString &date);
 QString createNewRecord();
 QString deleteRec(QString id);
-QString saveRec(QString sql);
+QString saveRec(const QString& sql, const QString& id);
 int convertDatabase(MainWindow* mainWindow);
 bool closeAndRemoveConnection();

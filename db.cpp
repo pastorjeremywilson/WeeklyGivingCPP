@@ -4,6 +4,7 @@
 
 #include "db.h"
 #include "autoSelectWidgets.h"
+#include "main.h"
 
 #include <iostream>
 #include <qdatetime.h>
@@ -19,8 +20,10 @@
 QPair<bool, QString> createConnection(const QString &dbPath) {
     // First make sure the SQLite driver is available
     if (!QSqlDatabase::isDriverAvailable("QSQLITE")) {
-        std::cerr << "QSQLITE driver is NOT available! Available drivers: "
-                  << QSqlDatabase::drivers().join(", ").toStdString() << std::endl;
+        QString message = "QSQLITE driver is NOT available! Available drivers: "
+            + QSqlDatabase::drivers().join(", ");
+        std::cerr << message.toStdString() << std::endl;
+        logger(message, true);
         return { false, "" };
     }
 
@@ -29,9 +32,11 @@ QPair<bool, QString> createConnection(const QString &dbPath) {
 
     const QString tempPath(QDir::tempPath());
     const QString tempDbPath(tempPath + "/" + dbPath.split("/").last());
+    std::cout << tempDbPath.toStdString() << std::endl;
 
     QFile dbFile(dbPath);
     if (dbFile.exists()) {
+        if (mDebugOption) logger("dbFile exists, temp database path is " + tempDbPath);
         if (QFile::exists(tempDbPath)) {
             QFile::remove(tempDbPath);
         }
@@ -54,13 +59,18 @@ QPair<bool, QString> createConnection(const QString &dbPath) {
 
     std::cout << "Opening database" << std::endl;
     if (!db.open()) {
-        qCritical() << "Failed to open database: " << db.lastError().text();
-        std::cout << "Failed to open database: " << db.lastError().text().toStdString() << std::endl;
+        QString message = "Failed to open database: " + db.lastError().text();
+        logger(message);
+        qCritical() << message;
+        std::cout << message.toStdString() << std::endl;
         return { false, "" };
     }
 
-    qDebug() << "Database opened successfully!";
-    std::cout << "Database opened successfully!" << std::endl;
+    QString message = "Database opened successfully! Database location: "
+        + dbPath + ", temp database location: " + tempDbPath;
+    qDebug() << message;
+    std::cout << message.toStdString() << std::endl;
+    logger(message);
     return { true, tempDbPath };
 }
 
@@ -75,13 +85,19 @@ QPair<QList<QString>, QList<QString>> getIndices() {
     QSqlDatabase db = QSqlDatabase::database();
     QSqlQuery query(db);
     QString sql = "SELECT date, id FROM weekly_giving";
-    query.exec(sql);
+    if (!query.exec(sql)) {
+        QString message = "Unable to retrieve indices from the database. Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
+    }
 
     while (query.next()) {
         dates.append(query.value(0).toString());
         ids.append(query.value(1).toString());
     }
 
+    if (mDebugOption) logger("Successfully retrieved indices.");
     return { dates, ids };
 }
 
@@ -100,7 +116,13 @@ QList<QPair<QString, QVariant>> getById(const QString &id) {
 
     QString sql = "SELECT * FROM weekly_giving WHERE id=\"" + id + "\" ORDER BY id";
     QSqlQuery query(db);
-    query.exec(sql);
+
+    if (!query.exec(sql)) {
+        QString message = "Unable to retrieve record #" + id + ". Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
+    }
 
     while (query.next()) {
         QSqlRecord record = query.record();
@@ -111,6 +133,7 @@ QList<QPair<QString, QVariant>> getById(const QString &id) {
         }
     }
 
+    if (mDebugOption) logger("Successfully retrieved record #" + id + ".");
     return resultSet;
 }
 
@@ -128,7 +151,13 @@ QList<QPair<QString, QVariant>> getByDate(const QString &date) {
 
     QString sql = "SELECT * FROM weekly_giving WHERE date=\"" + date + "\" ORDER BY date";
     QSqlQuery query(db);
-    query.exec(sql);
+
+    if (!query.exec(sql)) {
+        QString message = "Unable to retrieve record from " + date + ". Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
+    }
 
     while (query.next()) {
         QSqlRecord record = query.record();
@@ -139,6 +168,7 @@ QList<QPair<QString, QVariant>> getByDate(const QString &date) {
         }
     }
 
+    if (mDebugOption) logger("Successfully retrieved record from " + date + ".");
     return resultSet;
 }
 
@@ -154,7 +184,13 @@ QString createNewRecord() {
 
     QString sql = "SELECT id FROM weekly_giving";
     QSqlQuery query(db);
-    query.exec(sql);
+    if (!query.exec(sql)) {
+        QString message = "Unable to retrieve IDs from database. Unable to create a new record. Error: "
+            + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
+    }
 
     // Iterate through all values in the id column to find the highest one
     int highestId = 0;
@@ -173,15 +209,16 @@ QString createNewRecord() {
         "INSERT INTO weekly_giving (id, date) VALUES (\"" +
         QString::number(nextId) + "\", \"" +
         QDate::currentDate().toString("yyyy-MM-dd") +"\");";
-    bool ok = query.exec(sql);
-    if (!ok) {
-        qDebug() << query.lastError().text();
+
+    if (!query.exec(sql)) {
+        QString message = "Unable to insert a new record into the database. Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
     }
 
-    if (ok) {
-        return QString::number(nextId);
-    }
-    return {""};
+    if (mDebugOption) logger("Successfully created a new record with ID #" + QString::number(nextId));
+    return QString::number(nextId);
 }
 
 QString deleteRec(QString id) {
@@ -195,17 +232,20 @@ QString deleteRec(QString id) {
     }
     QString sql = "DELETE FROM weekly_giving WHERE id=\"" + id + "\"";
     QSqlQuery query(db);
-    bool ok = query.exec(sql);
-    if (ok) {
-        return { "" };
+    if (!query.exec(sql)) {
+        QString message = "Unable to delete record #" + id + ". Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return {};
     }
 
+    if (mDebugOption) logger("Successfully deleted record #" + id);
     return query.lastError().text();
 }
 
-QString saveRec(QString sql) {
+QString saveRec(const QString& sql, const QString& id) {
     /**
-     * Takes an sql UPDATE command an runs it on the database
+     * Takes an sql UPDATE command and runs it on the database
      * @return an empty QString if successful or the query's last error if not
      */
     QSqlDatabase db = QSqlDatabase::database();
@@ -214,12 +254,15 @@ QString saveRec(QString sql) {
     }
 
     QSqlQuery query(db);
-    bool ok = query.exec(sql);
-    if (ok) {
-        return { "" };
+    if (!query.exec(sql)) {
+        QString message = "Unable to save this record. Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return message;
     }
 
-    return query.lastError().text();
+    if (mDebugOption) logger("Successfully saved record #" + id);
+    return { "" };
 }
 
 int convertDatabase(MainWindow* mainWindow) {
@@ -238,8 +281,7 @@ int convertDatabase(MainWindow* mainWindow) {
 
     QSqlQuery query(db);
     QString sql("SELECT * FROM weekly_giving;");
-    bool ok = query.exec(sql);
-    if (ok) {
+    if (query.exec(sql)) {
         QList<QPair<QString, QJsonObject>> entries;
         while (query.next()) {
             QString thisId = query.value(1).toString();
@@ -304,8 +346,15 @@ int convertDatabase(MainWindow* mainWindow) {
         }
 
         db.commit();
+    } else {
+        QString message = "Unable to open database for conversion. Error: " + query.lastError().text();
+        qDebug() << message;
+        logger(message, true);
+        return 1;
     }
     query.finish();
+
+    logger("Successfully converted database");
     return 0;
 }
 
