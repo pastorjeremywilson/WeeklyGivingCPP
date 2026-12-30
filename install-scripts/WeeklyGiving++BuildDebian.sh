@@ -3,9 +3,10 @@ set -e
 SOURCEDIR=/home/jeremy/CDist/WeeklyGiving/Release
 DISTDIR=/home/jeremy/CDist/WeeklyGiving/Dist
 PROGRAMNAME=WeeklyGiving
+APPID=org.pastorjeremywilson.WeeklyGiving
 FRIENDLYNAME="Weekly Giving"
 EXECNAME=WeeklyGiving
-VERSION=2.0.2
+VERSION=2.0.3
 ICONLOCATION=/home/jeremy/CDist/WeeklyGiving/Release/resources/icon.png
 ICON=$PROGRAMNAME.png
 CONTROLSECTION=utils
@@ -26,6 +27,8 @@ mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/DEBIAN"
 mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/usr/local/$PROGRAMNAME"
 mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/applications"
 mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/metainfo"
+mkdir -p "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/doc/${PROGRAMNAME,,}"
 
 echo Creating control File
 cat > "$DISTDIR/$PROGRAMNAME.$VERSION/DEBIAN/control" <<EOF
@@ -34,6 +37,7 @@ Version: $VERSION
 Section: $CONTROLSECTION
 Priority: optional
 Architecture: all
+License: GPL-3.0-or-later
 Replaces: $PROGRAMNAME (<< $VERSION)
 Depends: $DEPENDENCIES
 Maintainer: Jeremy Wilson pastorjeremywilson@gmail.com
@@ -52,7 +56,7 @@ Package($PROGRAMNAME): \
 EOF
 
 echo Creating desktop File
-cat > "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/applications/$PROGRAMNAME.desktop" <<EOF
+cat > "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/applications/$APPID.desktop" <<EOF
 [Desktop Entry]
 StartupWMClass=$FRIENDLYNAME
 Version=1.0
@@ -66,7 +70,7 @@ Name=$FRIENDLYNAME
 Categories=$CATEGORIES;
 
 EOF
-chmod +x "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/applications/$PROGRAMNAME.desktop"
+chmod +x "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/applications/$APPID.desktop"
 
 echo Creating postinst File
 cat > "$DISTDIR/$PROGRAMNAME.$VERSION/DEBIAN/postinst" <<EOF
@@ -95,6 +99,8 @@ echo Copying Program Data
 cp "$SOURCEDIR/$EXECNAME" "$DISTDIR/$PROGRAMNAME.$VERSION/usr/local/$PROGRAMNAME"
 cp -r "$SOURCEDIR" "$DISTDIR/$PROGRAMNAME.$VERSION/usr/local/$PROGRAMNAME"
 cp "$ICONLOCATION" "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/icons/hicolor/scalable/apps/$ICON"
+cp "$(dirname "${BASH_SOURCE[0]}")/$APPID.metainfo.xml" "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/metainfo/$APPID.metainfo.xml"
+cp "$(dirname "${BASH_SOURCE[0]}")/copyright" "$DISTDIR/$PROGRAMNAME.$VERSION/usr/share/doc/${PROGRAMNAME,,}/copyright"
 chmod +x "$DISTDIR/$PROGRAMNAME.$VERSION/usr/local/$PROGRAMNAME"
 
 echo Building .deb File

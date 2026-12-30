@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.pastorjeremywilson.WeeklyGiving.desktop</id>
+  <name>Weekly Giving</name>
+  <summary>Tallies and stores weekly giving</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="org.pastorjeremywilson">
+    <name>Jeremy Wilson</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <launchable type="desktop-id">org.pastorjeremywilson.WeeklyGiving.desktop</launchable>
+  <description>
+    <p>
+      Weekly Giving is a program to enter, store, print, retrieve, and graph
+      weekly giving at a church.
+    </p>
+  </description>
+  <url type="homepage">https://pastorjeremywilson.github.io</url>
+  <provides>
+    <binary>WeeklyGiving</binary>
+  </provides>
+</component>

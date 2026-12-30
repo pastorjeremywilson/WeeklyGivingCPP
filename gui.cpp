@@ -36,7 +36,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     /**
      * Main GUI Class
      */
-    version = "2.0.2";
+    version = "2.0.3";
     if (mDebugOption) logger("Running version " + version);
 
     // Create and show a splash while loading
@@ -100,8 +100,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                 QMessageBox::critical(
                     this,
                     "Database Error",
-                    "Unable to connect to the database. The program cannot continue.",
-                    QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No | QMessageBox::StandardButton::Cancel
+                    "Unable to connect to the database. The program cannot continue."
                 );
                 splashWidget->deleteLater();
                 startupFailed = true;
@@ -2195,8 +2194,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     if (tempDbFile.copy(dbFileLoc)) {
         QFile::setPermissions(dbFileLoc, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
         tempDbFile.close();
-        if (mDebugOption) logger("New database successfully replaced the old. File permissions have "
-                                 "been set.");
+        QString message = "New database successfully replaced the old. File permissions have been set.";
+        qDebug() << message;
+        if (mDebugOption) logger(message);
     } else {
         QString message = "Failed to copy temp file to original database. Error: " + tempDbFile.errorString();
         qDebug() << message;
@@ -2218,6 +2218,15 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 
         if (mDebugOption) logger("User chose to continue closing after failing to copy the temp file "
                                  "back to the original database.");
+    }
+
+    // Delete the temporary (working) database file
+    if (!tempDbFile.remove()) {
+        QString message = "The temporary database could not be deleted. If this program is being used by multiple users"
+                          "on this system, it should be deleted manually.\n\nTemporary database location: "
+                          + mTempDbPath;
+        qDebug() << message;
+        logger(message, true);
     }
 
     // Complete the closeEvent
