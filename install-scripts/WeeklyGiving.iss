@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "Weekly Giving"
-#define MyAppVersion "2.0.2"
+#define MyAppVersion "2.0.3"
 #define MyAppExeName "WeeklyGiving.exe"
 #define sourceDirectory "C:\Users\pasto\CDist\WeeklyGiving\Release"
 

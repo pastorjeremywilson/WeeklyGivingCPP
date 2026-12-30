@@ -42,7 +42,7 @@ QPair<bool, QString> createConnection(const QString &dbPath) {
         }
 
         if (dbFile.copy(tempDbPath)) {
-            QFile::setPermissions(tempDbPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+            QFile::setPermissions(tempDbPath, QFileDevice::ReadUser | QFileDevice::WriteUser);
             dbFile.close();
         } else {
             std::cerr << "Failed to copy file to temp directory!" << std::endl;

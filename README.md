@@ -17,11 +17,11 @@ and detailed report to give to your treasurer.
 
 Currently, Weekly Giving is available for Windows and Debian-based Linux operating
 systems.
-- <strong>Windows: </strong>Download the current Weekly Giving installer (Setup.Weekly.Giving.v.2.0.2.exe) and run it 
+- <strong>Windows: </strong>Download the current Weekly Giving installer (Setup.Weekly.Giving.v.2.0.3.exe) and run it 
 on your computer.</li>
-- <strong>Linux: </strong>Download the current Weekly Giving package file (weekly-giving.2.0.2.deb). Double-click to 
+- <strong>Linux: </strong>Download the current Weekly Giving package file (weekly-giving.2.0.3.deb). Double-click to 
 install through your desktop's package manager or, from the command line, navigate to the file's directory and run the 
-command, "sudo dpkg -i weekly-giving.2.0.2.deb".</li>
+command, "sudo dpkg -i weekly-giving.2.0.3.deb".</li>
 
 # Using Weekly Giving
 

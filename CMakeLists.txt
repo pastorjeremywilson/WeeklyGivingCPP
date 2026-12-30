@@ -122,13 +122,6 @@ endif()
 # ============================================
 
 if(UNIX AND NOT APPLE)
-    list(APPEND CMAKE_PREFIX_PATH "/home/jeremy/.vcpkg-clion/vcpkg/installed/x64-linux")
-    find_package(unofficial-mariadb-connector-cpp CONFIG REQUIRED)
-    find_package(BZip2 REQUIRED)
-    find_package(absl CONFIG REQUIRED)
-    find_package(EXPAT REQUIRED)
-    find_package(Fontconfig REQUIRED)
-    find_package(OpenJPEG CONFIG REQUIRED)
     find_package(Qt6 REQUIRED COMPONENTS
             Svg
             Widgets
@@ -151,57 +144,78 @@ if(UNIX AND NOT APPLE)
             main.h
     )
 
-    # static build optimization for openjp2
-    target_compile_definitions(WeeklyGiving PRIVATE
-            OPJ_STATIC
-            XML_STATIC
-    )
-
-    target_link_libraries(WeeklyGiving PRIVATE
-            Qt6::Svg
-            Qt6::Widgets
-            Qt6::PrintSupport
-            Qt6::Core
-            Qt6::Network
-            Qt6::Sql
-            unofficial::mariadb-connector-cpp::mariadbcpp
-            absl::flat_hash_set
-            absl::hash
-            absl::raw_hash_set
-            absl::base
-            absl::strings
-
-            # Force every symbol from these static libs into the link
-            # Use --whole-archive to prevent openjp2/xml linking error
-            -Wl,--whole-archive
-            Fontconfig::Fontconfig
-            EXPAT::EXPAT
-            openjp2
-            -Wl,--no-whole-archive
-    )
-
     target_include_directories(WeeklyGiving PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/include/yams-symspell-main/include
     )
 
-    # Build for distribution:
-    find_program(LINUXDEPLOYQT_EXECUTABLE linuxdeployqt)
+    if(WEEKLYGIVING_SYSTEM_QT)
+        # Container / system Qt build: link only the Qt libraries provided by
+        # the system packages (used to build on Ubuntu 22.04 for older glibc).
+        target_link_libraries(WeeklyGiving PRIVATE
+                Qt6::Svg
+                Qt6::Widgets
+                Qt6::PrintSupport
+                Qt6::Core
+                Qt6::Network
+                Qt6::Sql
+        )
+    else()
+        list(APPEND CMAKE_PREFIX_PATH "/home/jeremy/.vcpkg-clion/vcpkg/installed/x64-linux")
+        find_package(unofficial-mariadb-connector-cpp CONFIG REQUIRED)
+        find_package(BZip2 REQUIRED)
+        find_package(absl CONFIG REQUIRED)
+        find_package(EXPAT REQUIRED)
+        find_package(Fontconfig REQUIRED)
+        find_package(OpenJPEG CONFIG REQUIRED)
 
-    if(LINUXDEPLOYQT_EXECUTABLE)
-        add_custom_command(TARGET WeeklyGiving POST_BUILD
-                COMMAND "${LINUXDEPLOYQT_EXECUTABLE}"
-                "$<TARGET_FILE:WeeklyGiving>"
-                -unsupported-allow-new-glibc
-                COMMENT "Running linuxdeployqt to bundle Qt dependencies..."
+        # static build optimization for openjp2
+        target_compile_definitions(WeeklyGiving PRIVATE
+                OPJ_STATIC
+                XML_STATIC
         )
 
-        if(MARIADB_SO_PATH)
+        target_link_libraries(WeeklyGiving PRIVATE
+                Qt6::Svg
+                Qt6::Widgets
+                Qt6::PrintSupport
+                Qt6::Core
+                Qt6::Network
+                Qt6::Sql
+                unofficial::mariadb-connector-cpp::mariadbcpp
+                absl::flat_hash_set
+                absl::hash
+                absl::raw_hash_set
+                absl::base
+                absl::strings
+
+                # Force every symbol from these static libs into the link
+                # Use --whole-archive to prevent openjp2/xml linking error
+                -Wl,--whole-archive
+                Fontconfig::Fontconfig
+                EXPAT::EXPAT
+                openjp2
+                -Wl,--no-whole-archive
+        )
+
+        # Build for distribution:
+        find_program(LINUXDEPLOYQT_EXECUTABLE linuxdeployqt)
+
+        if(LINUXDEPLOYQT_EXECUTABLE)
             add_custom_command(TARGET WeeklyGiving POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${MARIADB_SO_PATH}"
-                    "$<TARGET_FILE_DIR:WeeklyGiving>"
-                    COMMENT "Copying MariaDB shared library..."
+                    COMMAND "${LINUXDEPLOYQT_EXECUTABLE}"
+                    "$<TARGET_FILE:WeeklyGiving>"
+                    -unsupported-allow-new-glibc
+                    COMMENT "Running linuxdeployqt to bundle Qt dependencies..."
             )
+
+            if(MARIADB_SO_PATH)
+                add_custom_command(TARGET WeeklyGiving POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${MARIADB_SO_PATH}"
+                        "$<TARGET_FILE_DIR:WeeklyGiving>"
+                        COMMENT "Copying MariaDB shared library..."
+                )
+            endif()
         endif()
     endif()
 

@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     // QApplication removes the Qt options (like -style) from argc/argv first.
     // The parser then handles the remaining options and gives help/version text.
     QCoreApplication::setApplicationName("WeeklyGiving");
-    QCoreApplication::setApplicationVersion("2.0.2");
+    QCoreApplication::setApplicationVersion("2.0.3");
 
     QCommandLineParser parser;
     parser.setApplicationDescription("WeeklyGiving");

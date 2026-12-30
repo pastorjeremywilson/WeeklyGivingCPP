@@ -36,7 +36,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     /**
      * Main GUI Class
      */
-    version = "2.0.2";
+    version = "2.0.3";
     if (mDebugOption) logger("Running version " + version);
 
     // Create and show a splash while loading
@@ -100,8 +100,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                 QMessageBox::critical(
                     this,
                     "Database Error",
-                    "Unable to connect to the database. The program cannot continue.",
-                    QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No | QMessageBox::StandardButton::Cancel
+                    "Unable to connect to the database. The program cannot continue."
                 );
                 splashWidget->deleteLater();
                 startupFailed = true;
